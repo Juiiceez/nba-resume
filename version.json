@@ -1,0 +1,12 @@
+{
+ "version": "2026.14",
+ "min_launcher": 1,
+ "notes": "Première version publiée : mises à jour automatiques",
+ "files": {
+  "nba_core.py": "82dd294946dc993717ef7c956980afb2b5d47c539fa16b2d56cb9e049f9e386b",
+  "nba_extras.py": "3a6662ef1bf64d6c033fe23ea33721dccfef65d4052895ba0e156691bbccc4de",
+  "nba_app.py": "39521dc1bba22bebaa83e10b3fdc3e997880f47e452f52bb98fa08dbdbd4f31b",
+  "web/index.html": "995650c8315431429986b3e003e2d977f36626024fbd2d280b38232d1542befb",
+  "nba.ico": "1247681f415330658280efaa99e06f2ed0bea2d8797c2b4272cacafe252c0753"
+ }
+}
