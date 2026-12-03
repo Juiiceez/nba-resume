@@ -73,10 +73,14 @@ def fr_night(d):
 
 
 def to_int(x, default=0):
+    """'28', 28, 28.0, '28.0', '+5' -> entier (ESPN donne parfois des nombres à virgule)."""
     try:
         return int(str(x).replace("+", "").strip())
     except (TypeError, ValueError):
-        return default
+        try:
+            return int(round(float(str(x).replace("+", "").strip())))
+        except (TypeError, ValueError):
+            return default
 
 
 def split_ma(x):
@@ -90,7 +94,7 @@ def split_ma(x):
 
 # Démarrage rapide : pendant ce mode, aucun accès réseau (tout vient du cache disque).
 OFFLINE = False
-VERSION = "2026.14"
+VERSION = "2026.15"
 
 
 class OfflineError(ConnectionError):
@@ -138,7 +142,7 @@ def parse_event(ev):
             "color": tm.get("color") or "",
             "record": next((r.get("summary") for r in (c.get("records") or [])
                             if r.get("type") in ("total", None) or r.get("name") == "overall"), ""),
-            "lines": [to_int(l.get("value", l.get("displayValue"))) for l in (c.get("linescores") or [])],
+            "lines": [to_int(l.get("displayValue", l.get("value"))) for l in (c.get("linescores") or [])],
         }
     full = comp.get("status") or ev.get("status") or {}
     return {
@@ -253,7 +257,9 @@ class Store:
         path = os.path.join(self.days_dir, d.strftime("%Y%m%d") + ".json")
         cached = self._load(path)
         if cached is not None:
-            all_final = all(g["completed"] for g in cached) and all("lines" in g["home"] for g in cached)
+            # (une ancienne version enregistrait des quarts-temps à 0 : on retélécharge ces nuits-là)
+            all_final = all(g["completed"] for g in cached) and all("lines" in g["home"] for g in cached) \
+                and not any(g["completed"] and (g["home"]["score"] or 0) > 0 and not any(g["home"]["lines"] or [0]) for g in cached)
             if d < today - dt.timedelta(days=1) and (all_final or not cached):
                 return cached
             if cached and all_final:

@@ -1,9 +1,9 @@
 {
- "version": "2026.14",
+ "version": "2026.15",
  "min_launcher": 1,
- "notes": "Première version publiée : mises à jour automatiques",
+ "notes": "Les scores par quart-temps s'affichent à nouveau",
  "files": {
-  "nba_core.py": "82dd294946dc993717ef7c956980afb2b5d47c539fa16b2d56cb9e049f9e386b",
+  "nba_core.py": "610e83bf3d0ce218871ea95261de3715ddebd75a0854f17db771c27b27c06457",
   "nba_extras.py": "3a6662ef1bf64d6c033fe23ea33721dccfef65d4052895ba0e156691bbccc4de",
   "nba_app.py": "39521dc1bba22bebaa83e10b3fdc3e997880f47e452f52bb98fa08dbdbd4f31b",
   "web/index.html": "995650c8315431429986b3e003e2d977f36626024fbd2d280b38232d1542befb",
