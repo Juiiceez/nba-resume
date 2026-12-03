@@ -177,8 +177,9 @@ def restart_app():
         lanceur = os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), "lanceur.py")
         args = [sys.executable, lanceur if os.path.exists(lanceur) else sys.argv[0]] + sys.argv[1:]
     flags = 0x00000008 | 0x00000200 if os.name == "nt" else 0
-    env = {k: v for k, v in os.environ.items() if not k.startswith("_MEI") and k != "_PYI_APPLICATION_HOME_DIR"}
-    subprocess.Popen(args, close_fds=True, creationflags=flags, env=env)
+    # PyInstaller : la nouvelle appli doit repartir de zéro (sinon elle se croit « enfant » de celle-ci)
+    env = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")
+    subprocess.Popen(args, close_fds=True, creationflags=flags, env=env, cwd=os.path.dirname(sys.executable) or None)
     threading.Timer(0.8, lambda: os._exit(0)).start()
 
 
