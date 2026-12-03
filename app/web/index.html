@@ -58,8 +58,8 @@ input:focus-visible,select:focus-visible,button:focus-visible,[onclick]:focus-vi
 /* ===== Nouvelles fonctions ===== */
 .logo.xs{width:16px;height:16px}
 tr.favrow td{background:var(--accent-soft)}
-.probbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--surface-2);width:140px}
-.probbar i{display:block;height:100%}
+.simbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--surface-2);width:140px}
+.simbar i{display:block;height:100%}
 .simtop{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
 @media(max-width:1200px){.simtop{grid-template-columns:1fr}}
 .simfav{display:flex;gap:28px;flex-wrap:wrap}
@@ -1981,7 +1981,7 @@ function vSim(){
         const mode = r.seeds.indexOf(Math.max(...r.seeds)) + 1;
         return `<tr class="click ${r.ab===fav?'favrow':''}" onclick="go('teams','${r.ab}')"><td class="l"><div class="teamcell">${logo(r.ab,'sm')}${esc(T(r.ab).name)}</div></td>
         <td>${r.w}-${r.l}</td><td><b>${Math.round(r.proj_w)}-${Math.round(r.proj_l)}</b></td>
-        <td class="l"><div class="probbar" title="Top 6 : ${pctS(top6)} · play-in : ${pctS(pin)} · éliminé : ${pctS(out)}"><i style="width:${top6*100}%;background:var(--win)"></i><i style="width:${pin*100}%;background:var(--warn,#E8A33D)"></i><i style="width:${out*100}%;background:var(--surface-3)"></i></div><small class="dim">le plus souvent ${mode}${mode===1?'er':'e'}</small></td>
+        <td class="l"><div class="simbar" title="Top 6 : ${pctS(top6)} · play-in : ${pctS(pin)} · éliminé : ${pctS(out)}"><i style="width:${top6*100}%;background:var(--win)"></i><i style="width:${pin*100}%;background:var(--warn,#E8A33D)"></i><i style="width:${out*100}%;background:var(--surface-3)"></i></div><small class="dim">le plus souvent ${mode}${mode===1?'er':'e'}</small></td>
         <td><b>${pctS(r.playoffs)}</b></td><td class="muted">${pctS(r.playin)}</td><td>${pctS(r.seed1)}</td><td>${pctS(r.conf)}</td><td><b style="color:var(--accent)">${pctS(r.title)}</b></td></tr>`; }).join('')}
       </tbody></table></div></div>`;
   };

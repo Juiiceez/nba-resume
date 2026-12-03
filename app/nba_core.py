@@ -94,7 +94,7 @@ def split_ma(x):
 
 # Démarrage rapide : pendant ce mode, aucun accès réseau (tout vient du cache disque).
 OFFLINE = False
-VERSION = "2026.16"
+VERSION = "2026.17"
 
 
 class OfflineError(ConnectionError):

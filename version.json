@@ -1,12 +1,12 @@
 {
- "version": "2026.16",
+ "version": "2026.17",
  "min_launcher": 1,
- "notes": "Le bandeau de mise à jour apparaît dès que la nouvelle version est prête",
+ "notes": "Les barres de prédiction des matchs reprennent toute la largeur",
  "files": {
-  "nba_core.py": "2da8da08a45afec0ecc75f438d106e214beaa3c7b5e0c4ffd149cc8c10406081",
+  "nba_core.py": "8a8007028deed6e44b1b4d5728544b050377f2aed9c74278534f88df4924b0a7",
   "nba_extras.py": "3a6662ef1bf64d6c033fe23ea33721dccfef65d4052895ba0e156691bbccc4de",
   "nba_app.py": "39521dc1bba22bebaa83e10b3fdc3e997880f47e452f52bb98fa08dbdbd4f31b",
-  "web/index.html": "11066326002fe51dd954c675f9808a12780dc29edb9adc111efc87d8b72a8081",
+  "web/index.html": "13f37e952cb616d6d63a6483c8b41de10e65409f3b2c1602f61b74de2399bbfb",
   "nba.ico": "1247681f415330658280efaa99e06f2ed0bea2d8797c2b4272cacafe252c0753"
  }
 }
