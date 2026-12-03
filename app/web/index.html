@@ -2260,7 +2260,10 @@ async function checkMaj(first){
     if (seen !== MAJ.running) setPref('seen_version', MAJ.running);
   }
   drawMaj();
+  // vérification ou téléchargement en cours : on regarde à nouveau dans 3 s (pendant 3 min au plus)
+  if (['idle', 'checking', 'downloading'].includes(MAJ.state) && (majPolls = (majPolls || 0) + 1) < 60) setTimeout(() => checkMaj(false), 3000);
 }
+let majPolls = 0;
 function drawMaj(){
   let el = $('#majbar');
   if (!el){ el = document.createElement('div'); el.id = 'majbar'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
@@ -2311,7 +2314,6 @@ async function loadData(first){
   // Au démarrage on affiche le cache : si la mise à jour en ligne est en cours, le brief l'attend
   // (sinon il montrerait la nuit d'avant)
   if (first && !welcome){ if (D.stale) briefPending = true; else setTimeout(() => showBrief(false), 500); }
-  if (first) setTimeout(() => checkMaj(true), 1500);
   if (!first) toast('Données mises à jour ✓');
   if (D.stale) pullData();                        // la mise à jour en ligne continue en arrière-plan
   else scheduleAuto();
@@ -2402,7 +2404,7 @@ setInterval(() => fetch('/api/ping').catch(()=>{}), 15000);
 renderNav();
 numObs.observe(document.getElementById('main'), {childList:true, subtree:true});
 numObs.observe(document.getElementById('sheet'), {childList:true, subtree:true});
-loadPrefs().then(() => { drawNotifSwitch(); loadData(true); });
+loadPrefs().then(() => { drawNotifSwitch(); loadData(true); setTimeout(() => checkMaj(true), 1500); });
 </script>
 </body>
 </html>
