@@ -1,12 +1,12 @@
 {
- "version": "2026.18",
+ "version": "2026.19",
  "min_launcher": 1,
- "notes": "Le bouton « Redémarrer maintenant » relance correctement l'appli",
+ "notes": "Tout en français : statuts, absences, blessures, postes, articles et vidéos traduits",
  "files": {
-  "nba_core.py": "92f95f4ba5302c835e88bb4716a5a2c899d885258d66afbb6b840bc0fac604f8",
-  "nba_extras.py": "3a6662ef1bf64d6c033fe23ea33721dccfef65d4052895ba0e156691bbccc4de",
-  "nba_app.py": "12eaecac899e1a0b06b33a77cc149669584c1a0722a2c14b2835659f7314eae5",
-  "web/index.html": "13f37e952cb616d6d63a6483c8b41de10e65409f3b2c1602f61b74de2399bbfb",
+  "nba_core.py": "0fc7045d2c7ccbd827014374e041d4ac021121b4a5c7b9596bd2ec77ee126833",
+  "nba_extras.py": "cad0ebafc06f291c83d12782f1b6706fc8608d57762877604cb231f9ba18e681",
+  "nba_app.py": "f518e8f18002a736f622d9f99cc357691531ba7e999e62c8176bcfb58b89b30f",
+  "web/index.html": "af21d55373600dc683e4b359c27bdd3aa8fc20021d19d8d0a7dde209227fe8c9",
   "nba.ico": "1247681f415330658280efaa99e06f2ed0bea2d8797c2b4272cacafe252c0753"
  }
 }

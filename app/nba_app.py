@@ -419,6 +419,7 @@ class State:
     rookies = None         # pid -> {rookie, age} (effectifs ESPN)
     sim = None             # simulateur de fin de saison (résultats + historique)
     extras_at = 0.0        # dernier calcul des extras (recrues + simulation)
+    translating = False    # traduction automatique en cours
 
 
 def set_health(key, ok, msg=""):
@@ -462,6 +463,33 @@ def add_extras(season, payload):
         log.exception("Trophées : calcul impossible")
         payload["awards"] = None
     payload["sim"] = State.sim
+    try:
+        ex.translate_payload(payload)
+        if ex.pending_count() and not State.translating:
+            State.translating = True
+            threading.Thread(target=_translate_bg, daemon=True).start()
+    except Exception:  # noqa: BLE001
+        log.exception("Traduction : erreur")
+
+
+def _translate_bg():
+    """Traduit en arrière-plan les textes anglais, puis remet à jour ce qui est affiché."""
+    try:
+        total = 0
+        for _ in range(4):
+            if not ex.pending_count():
+                break
+            total += ex.translate_pending()
+        if total and State.payload is not None:
+            payload = State.payload
+            ex.translate_payload(payload)
+            _publish(State.season, State.model, payload, stale=payload.get("stale", False))
+        set_health("traduction", True, f"{total} texte(s) traduit(s) en français" if total else "textes déjà traduits")
+    except Exception as e:  # noqa: BLE001
+        set_health("traduction", False, f"traduction indisponible pour l'instant : {e}")
+        log.warning("Traduction impossible (%s)", e)
+    finally:
+        State.translating = False
 
 
 def _publish(season, model, payload, stale):
@@ -705,7 +733,8 @@ def health_report():
               ("rosters", "Effectifs (recrues)", "ESPN"), ("sim", "Simulation de fin de saison", "calendriers ESPN"),
               ("pbp", "Déroulé des matchs (tirs, chances)", "ESPN"),
               ("ligue", "Ligue de pronos entre potes", "ntfy.sh"),
-              ("maj", "Mises à jour automatiques", "GitHub")]
+              ("maj", "Mises à jour automatiques", "GitHub"),
+              ("traduction", "Traduction en français", "Google Traduction")]
     rows = []
     for key, label, src in labels:
         h = State.health.get(key)
@@ -719,6 +748,19 @@ def health_report():
     return {"version": core.VERSION, "data_dir": core.DATA_DIR, "log_path": LOG_PATH, "last_full": State.last_full,
             "sources": rows, "images": {"count": n, "mb": round(size / 1e6, 1)},
             "pronos": len(read_pronos()), "log_tail": [l.rstrip() for l in tail]}
+
+
+EN_SITES = ("espn.com", "cbssports.com", "nba.com", "bleacherreport.com", "theathletic.com", "nytimes.com",
+            "yahoo.com", "si.com", "foxsports.com", "usatoday.com", "theringer.com", "apnews.com", "reuters.com")
+
+
+def translated_link(u):
+    """Un article d'un site américain s'ouvre traduit en français par Google Traduction."""
+    host = (urlparse(u).hostname or "").lower()
+    if any(host == d or host.endswith("." + d) for d in EN_SITES):
+        from urllib.parse import quote
+        return "https://translate.google.com/translate?sl=en&tl=fr&u=" + quote(u, safe="")
+    return u
 
 
 def open_path(path):
@@ -1003,6 +1045,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(json.dumps({"code": ex.league_code(State.season)}))
         if path.startswith("/api/game/"):
             det = game_detail(path.rsplit("/", 1)[1])
+            if det:
+                try:
+                    det = ex.translate_detail(det)
+                except Exception:  # noqa: BLE001
+                    log.exception("Traduction de la fiche : erreur")
             return self._send(json.dumps(det, ensure_ascii=False, default=str), code=200 if det else 404)
         if path == "/img":
             u = (parse_qs(urlparse(self.path).query).get("u") or [""])[0]
@@ -1026,7 +1073,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == "/api/open":
             u = (parse_qs(urlparse(self.path).query).get("u") or [""])[0]
             if u.startswith(("https://", "http://")):
-                webbrowser.open(u)
+                webbrowser.open(translated_link(u))
             return self._send("{}")
         if path == "/api/prefs":
             return self._send(json.dumps(read_prefs(), ensure_ascii=False))

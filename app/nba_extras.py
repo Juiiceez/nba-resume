@@ -869,3 +869,175 @@ def _winner(games, gid):
     if not g["completed"] or g["home"]["score"] is None:
         return None
     return g["home"]["abbr"] if g["home"]["score"] > g["away"]["score"] else g["away"]["abbr"]
+
+
+# =========================================================================== #
+# Traduction automatique en français (articles, vidéos, commentaires de blessure)
+# Google Traduction (adresse gratuite), sinon MyMemory ; chaque texte n'est traduit
+# qu'une fois (cache sur le disque). En cas d'échec, le texte reste en anglais.
+# =========================================================================== #
+import urllib.parse as _up
+
+TR_LOCK = threading.Lock()
+_TR = None
+_TR_OUT = set()          # textes déjà traduits (à ne pas retraduire)
+_TR_PENDING = set()
+_TR_FAILS = {"n": 0, "until": 0.0}
+
+
+def _tr_cache():
+    global _TR
+    if _TR is None:
+        _TR = read_json("traductions.json", {})
+        _TR_OUT.update(_TR.values())
+    return _TR
+
+
+def _looks_french(t):
+    low = " " + t.lower() + " "
+    fr = sum(low.count(w) for w in (" le ", " la ", " les ", " des ", " du ", " et ", " est ", " une ", " pour ", " avec ", " dans ", "é", "è", "à "))
+    en = sum(low.count(w) for w in (" the ", " and ", " is ", " of ", " to ", " with ", " for ", " in ", " on ", "'s "))
+    return fr > en
+
+
+def fr(text):
+    """Texte en français si on l'a déjà traduit ; sinon le texte d'origine (et on le met en attente)."""
+    t = (text or "").strip()
+    if not t or len(t) < 3 or t in core.FR_DONE or not re.search(r"[A-Za-z]{2}", t):
+        return text
+    c = _tr_cache()
+    if t in c:
+        return c[t]
+    if t in _TR_OUT:
+        return text
+    if _looks_french(t):
+        return text
+    with TR_LOCK:
+        _TR_PENDING.add(t)
+    return text
+
+
+def _google(t):
+    url = ("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=fr&dt=t&q="
+           + _up.quote(t))
+    req = urllib.request.Request(url, headers={"User-Agent": core.HEADERS["User-Agent"]})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        js = json.loads(r.read().decode("utf-8"))
+    out = "".join(seg[0] for seg in (js[0] or []) if seg and seg[0])
+    if not out:
+        raise ValueError("réponse vide")
+    return out
+
+
+def _mymemory(t):
+    url = "https://api.mymemory.translated.net/get?langpair=en|fr&q=" + _up.quote(t[:480])
+    req = urllib.request.Request(url, headers={"User-Agent": core.HEADERS["User-Agent"]})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        js = json.loads(r.read().decode("utf-8"))
+    out = ((js.get("responseData") or {}).get("translatedText") or "").strip()
+    if not out or js.get("responseStatus") not in (200, "200") or "MYMEMORY WARNING" in out.upper():
+        raise ValueError(js.get("responseDetails") or "quota atteint")
+    return out
+
+
+def translate_pending(limit=250):
+    """Traduit les textes en attente (4 à la fois). Renvoie le nombre de nouvelles traductions."""
+    if time.time() < _TR_FAILS["until"]:
+        return 0
+    with TR_LOCK:
+        todo = list(_TR_PENDING)[:limit]
+    if not todo:
+        return 0
+    done, errors = {}, []
+
+    def one(t):
+        try:
+            return t, _google(t)
+        except Exception as e1:  # noqa: BLE001
+            try:
+                return t, _mymemory(t)
+            except Exception as e2:  # noqa: BLE001
+                errors.append(f"{e1} / {e2}")
+                return t, None
+
+    with ThreadPoolExecutor(max_workers=4) as exe:
+        for t, res in exe.map(one, todo):
+            if res:
+                done[t] = _html_unescape(res)
+    with TR_LOCK:
+        c = _tr_cache()
+        c.update(done)
+        _TR_OUT.update(done.values())
+        for t in done:
+            _TR_PENDING.discard(t)
+        if len(c) > 6000:                     # on garde le cache raisonnable
+            for k in list(c)[:len(c) - 5000]:
+                c.pop(k, None)
+        if done:
+            write_json("traductions.json", c)
+    if errors and not done:                   # service indisponible : on réessaiera dans 15 min
+        _TR_FAILS["n"] += 1
+        _TR_FAILS["until"] = time.time() + 15 * 60
+        raise RuntimeError(errors[0])
+    _TR_FAILS["n"] = 0
+    return len(done)
+
+
+def translate_now(texts, timeout=6.0):
+    """Traduit tout de suite quelques textes (fiche d'un match) ; ce qui n'aboutit pas reste en anglais."""
+    for t in texts:
+        fr(t)
+    t0 = time.time()
+    try:
+        translate_pending(limit=40)
+    except Exception:  # noqa: BLE001
+        pass
+    return time.time() - t0
+
+
+def _html_unescape(s):
+    import html
+    return html.unescape(s)
+
+
+def pending_count():
+    with TR_LOCK:
+        return len(_TR_PENDING)
+
+
+def translate_payload(payload):
+    """Remplace dans le paquet de données tous les textes anglais déjà traduits (et note les autres)."""
+    def art(a):
+        if a.get("lang", "us") != "fr":
+            a["title"] = fr(a.get("title"))
+            if a.get("desc"):
+                a["desc"] = fr(a["desc"])
+    for n in payload.get("nights") or []:
+        for a in n.get("news") or []:
+            art(a)
+        for g in n.get("games") or []:
+            for a in g.get("articles") or []:
+                art(a)
+            if g.get("detail"):
+                g["detail"] = core.fr_status(g["detail"])
+    for a in payload.get("news") or []:
+        art(a)
+    for lst in (payload.get("injuries") or {}).values():
+        for i in lst:
+            for k in ("comment", "detail"):
+                if i.get(k):
+                    i[k] = fr(i[k])
+    return payload
+
+
+def translate_detail(det):
+    """Fiche d'un match : vidéos, raisons d'absence, articles."""
+    texts = [v.get("title") for v in det.get("videos") or []] + [p.get("reason") for p in det.get("players") or [] if p.get("reason")]
+    if pending_count() or any(t and fr(t) == t for t in texts):
+        translate_now([t for t in texts if t])
+    for v in det.get("videos") or []:
+        v["title"] = fr(v.get("title"))
+    for p in det.get("players") or []:
+        if p.get("reason"):
+            p["reason"] = fr(p["reason"])
+    return det

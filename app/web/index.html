@@ -802,7 +802,7 @@ function drawGame(){
     const ps = G.players.filter(p=>p.team===ab).sort((x,y)=>(y.starter-x.starter)||(y.played-x.played)||(y.min-x.min));
     const tot = k => ps.filter(p=>p.played).reduce((s,p)=>s+p[k],0);
     body = `<div class="tablewrap"><table><thead><tr><th class="l">Joueur</th><th>Min</th><th>Pts</th><th>Reb</th><th>Pd</th><th>Int</th><th>Ctr</th><th>BP</th><th>Tirs</th><th>3 pts</th><th>LF</th><th>RO</th><th>F</th><th>+/-</th></tr></thead><tbody>
-    ${ps.map(p => p.played ? `<tr class="prow" onclick="openPlayer('${p.id}')"><td class="l"><div class="teamcell">${avatar(p.id,p.name,'sm')}<span>${p.starter?'<span class="starter">●</span>':''}${esc(p.name)} <span class="dim">${esc(p.pos)}</span></span></div></td>
+    ${ps.map(p => p.played ? `<tr class="prow" onclick="openPlayer('${p.id}')"><td class="l"><div class="teamcell">${avatar(p.id,p.name,'sm')}<span>${p.starter?'<span class="starter">●</span>':''}${esc(p.name)} <span class="dim">${esc(posFr(p.pos))}</span></span></div></td>
       <td>${p.min}</td><td><b style="${p.pts>=20?'color:var(--accent2)':''}">${p.pts}</b></td><td>${p.reb}</td><td>${p.ast}</td><td>${p.stl}</td><td>${p.blk}</td><td>${p.tov}</td>
       <td>${p.fgm}/${p.fga}</td><td>${p.tpm}/${p.tpa}</td><td>${p.ftm}/${p.fta}</td><td>${p.oreb}</td><td>${p.pf}</td><td class="${p.pm>0?'pos':p.pm<0?'neg':''}">${p.pm>0?'+':''}${p.pm}</td></tr>`
       : `<tr class="dnp prow" onclick="openPlayer('${p.id}')"><td class="l"><div class="teamcell">${avatar(p.id,p.name,'sm')}<span>${esc(p.name)}</span></div></td><td colspan="13" class="l">${esc(p.reason || "N'a pas joué")}</td></tr>`).join('')}
@@ -980,7 +980,7 @@ function rosterCard(abbr){
   return `<div class="card"><h3 class="section-title" style="padding:16px 16px 0">Effectif — moyennes de la saison <span class="dim" style="text-transform:none;letter-spacing:0">· clique sur un en-tête pour trier, sur un joueur pour sa fiche</span></h3>
     <div class="tablewrap"><table><thead><tr>${RCOLS.map(([c,l,al])=>`<th class="sortable ${al||''} ${k===c?'sorted':''}" onclick="sortRoster('${c}')">${l}${k===c?(dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>
     ${roster.map(p=>{ const i = inj[p.id] || inj[p.name.toLowerCase()];
-      return `<tr class="prow" onclick="openPlayer('${p.id}')"><td class="l"><div class="teamcell">${avatar(p.id,p.name,'sm')}<span>${esc(p.name)} <span class="dim">${esc(p.pos)}</span>
+      return `<tr class="prow" onclick="openPlayer('${p.id}')"><td class="l"><div class="teamcell">${avatar(p.id,p.name,'sm')}<span>${esc(p.name)} <span class="dim">${esc(posFr(p.pos))}</span>
         ${i?` <span class="pill ${INJ_CLS[i.code]||''}" style="font-size:11px;padding:1px 8px">🚑 ${esc(i.label)}</span>`:''}</span></div></td>
       <td>${p.gp}</td><td>${f1(p.min)}</td><td><b>${f1(p.pts)}</b></td><td>${f1(p.reb)}</td><td>${f1(p.ast)}</td><td>${f1(p.stl)}</td><td>${f1(p.blk)}</td><td>${f1(p.tov)}</td>
       <td>${f1(p['3pm'])}</td><td>${f1(p['fg%'])}</td><td>${f1(p['3p%'])}</td><td>${f1(p['ft%'])}</td><td class="${p.pm>0?'pos':p.pm<0?'neg':''}">${sign(p.pm)}</td><td>${f1(p.eval)}</td></tr>`; }).join('')}
@@ -1076,7 +1076,7 @@ function drawPlayers(){
   rows.sort((a,b) => typeof a[k]==='string' ? dir*a[k].localeCompare(b[k]) : dir*(a[k]-b[k]));
   const total = rows.length; rows = rows.slice(0, 250);
   $('#ptab').innerHTML = `<thead><tr><th>#</th>${PCOLS.map(([c,l,al])=>`<th class="sortable ${al||''} ${k===c?'sorted':''}" onclick="sortP('${c}')">${l}${k===c?(dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead>
-  <tbody>${rows.map((p,i)=>`<tr class="prow" onclick="openPlayer('${p.id}')"><td class="dim">${i+1}</td><td class="l"><div class="teamcell">${avatar(p.id,p.name,'sm')}<span>${esc(p.name)} <span class="dim">${esc(p.pos)}</span></span></div></td>
+  <tbody>${rows.map((p,i)=>`<tr class="prow" onclick="openPlayer('${p.id}')"><td class="dim">${i+1}</td><td class="l"><div class="teamcell">${avatar(p.id,p.name,'sm')}<span>${esc(p.name)} <span class="dim">${esc(posFr(p.pos))}</span></span></div></td>
     <td><span class="teamcell" style="cursor:pointer;gap:6px" onclick="event.stopPropagation();go('teams','${p.team}')">${logo(p.team,'sm')}<span class="muted">${p.team}</span></span></td>
     <td>${p.gp}</td><td>${f1(p.min)}</td><td><b>${f1(p.pts)}</b></td><td>${f1(p.reb)}</td><td>${f1(p.ast)}</td><td>${f1(p.stl)}</td><td>${f1(p.blk)}</td><td>${f1(p.tov)}</td>
     <td>${f1(p['fg%'])}</td><td>${f1(p['3p%'])}</td><td>${f1(p['3pm'])}</td><td>${f1(p['ft%'])}</td><td class="${p.pm>0?'pos':p.pm<0?'neg':''}">${sign(p.pm)}</td><td>${f1(p.eval)}</td></tr>`).join('')}
@@ -1169,7 +1169,7 @@ function drawPred(){
     const maxHi = Math.max(10, ...ps.map(p=>p.hi));
     const absents = injStrip(g[pgTab].abbr, all) + (outs.length ? `<div class="dim" style="font-size:12px;padding:0 8px 6px">Minutes de ${outs.map(p=>esc(p.name)).join(', ')} redistribuées à leurs coéquipiers.</div>` : '');
     body = ps.length ? `${absents}<div class="tablewrap"><table><thead><tr><th class="l">Joueur</th><th>Min</th><th>Pts</th><th class="l">Fourchette pts</th><th>Reb</th><th>Pd</th><th>3 pts</th><th>Int</th><th>Ctr</th><th>BP</th><th>PRA</th></tr></thead><tbody>
-      ${ps.map(p=>`<tr class="prow ${p.note&&!p.back?'uncertain':''}" onclick="openPlayer('${p.id}')"><td class="l"><div class="teamcell">${avatar(p.id,p.name,'sm')}<span>${esc(p.name)} <span class="dim">${esc(p.pos)}</span>
+      ${ps.map(p=>`<tr class="prow ${p.note&&!p.back?'uncertain':''}" onclick="openPlayer('${p.id}')"><td class="l"><div class="teamcell">${avatar(p.id,p.name,'sm')}<span>${esc(p.name)} <span class="dim">${esc(posFr(p.pos))}</span>
         ${p.note?(p.back?`<br><span class="backnote">↩ ${esc(p.note)}</span>`:`<br><span class="warn">⚠ ${esc(p.note)}</span>`):''}</span></div></td>
         <td>${Math.round(p.min)}</td><td><b style="font-size:16px;color:var(--accent2)">${f1(p.pts)}</b></td>
         <td class="l"><span class="muted">${Math.round(p.lo)}–${Math.round(p.hi)}</span><span class="rangebar"><i style="left:${p.lo/maxHi*100}%;width:${(p.hi-p.lo)/maxHi*100}%;background:${col}"></i><b style="left:calc(${p.pts/maxHi*100}% - 2px)"></b></span></td>
@@ -1213,7 +1213,7 @@ function injuryCard(abbr){
   return `<div class="card" style="margin-bottom:18px"><h3 class="section-title" style="padding:16px 16px 4px">🚑 Infirmerie ${lst.length?`(${lst.length})`:''}</h3>
     ${lst.length ? lst.map(i=>`<div class="inj ${i.id?'plink':''}" ${i.id?`onclick="openPlayer('${i.id}')"`:''}>
       <span class="st"><span class="pill ${INJ_CLS[i.code]||''}">${esc(i.label)}</span></span>
-      <div style="flex:1"><b>${esc(i.name)}</b> <span class="dim">${esc(i.pos)}</span>${i.body?` · <span class="muted">${esc(i.body)}</span>`:''}
+      <div style="flex:1"><b>${esc(i.name)}</b> <span class="dim">${esc(posFr(i.pos))}</span>${i.body?` · <span class="muted">${esc(i.body)}</span>`:''}
         ${i.ret?` · <span class="muted">retour estimé : ${frDate(i.ret)}</span>`:''}
         ${i.comment?`<small>${esc(i.comment)}</small>`:''}</div></div>`).join('')
       : `<div class="inj"><span class="muted">${D.injuriesError && !Object.keys(D.injuries||{}).length ? 'Rapport des blessures indisponible pour le moment.' : 'Aucun joueur blessé signalé. 💪'}</span></div>`}
@@ -1290,7 +1290,7 @@ function drawPlayer(){
     ${backBtn()}<button class="x" onclick="closeGame()">✕</button>
     <div style="${sheetStack.length?'margin-top:26px':''}">${avatar(P.id,P.name,'lg')}</div>
     <div><h2>${esc(P.name)} <button class="btn" style="font-size:12px;padding:5px 10px;vertical-align:middle" onclick="cmpA='${P.id}';cmpB=cmpB===('${P.id}')?'':cmpB;closeGame();go('compare')">⚖️ Comparer</button></h2><div class="sub">${logo(P.team,'sm')}<span class="plink" onclick="closeGame();go('teams','${P.team}')">${esc(T(P.team).name)}</span>
-      ${P.pos?`· ${esc(P.pos)}`:''} · ${g.length} matchs joués
+      ${P.pos?`· ${esc(posFr(P.pos))}`:''} · ${g.length} matchs joués
       ${P.injury?` · <span class="pill ${INJ_CLS[P.injury.code]||''}">🚑 ${esc(P.injury.label)}${P.injury.body?' ('+esc(P.injury.body)+')':''}</span>`:''}</div></div>
     <div class="pstats">${[['pts','PTS'],['reb','REB'],['ast','PD'],['tpm','3PTS'],['min','MIN']].map(([k,l])=>`<div><b>${f1(avgOf(all,k))}</b><small>${l}</small></div>`).join('')}</div>
   </div>
@@ -1656,7 +1656,7 @@ function drawSearch(raw){
     pages = PAGES.slice(0,4);
   }
   qsItems = [
-    ...players.map(p => ({run: () => openPlayer(p.id), html: `${avatar(p.id,p.name,'sm')}<span><b>${hl(p.name,q)}</b> <span class="dim">${esc(p.pos)}</span></span><span class="k">${p.team} · ${f1(p.pts)} pts</span>`, grp:'Joueurs'})),
+    ...players.map(p => ({run: () => openPlayer(p.id), html: `${avatar(p.id,p.name,'sm')}<span><b>${hl(p.name,q)}</b> <span class="dim">${esc(posFr(p.pos))}</span></span><span class="k">${p.team} · ${f1(p.pts)} pts</span>`, grp:'Joueurs'})),
     ...teams.map(t => ({run: () => go('teams', t.abbr), html: `${logo(t.abbr,'sm')}<span><b>${hl(t.name,q)}</b></span><span class="k">${record(t.abbr) || t.abbr}</span>`, grp:'Équipes'})),
     ...pages.map(x => ({run: () => x.k === 'brief' ? showBrief(true) : go(x.k), html: `<span style="width:28px;text-align:center;color:var(--ink-3)">↳</span><span><b>${hl(x.l,q)}</b></span><span class="k">page</span>`, grp:'Pages'})),
   ];
@@ -2282,6 +2282,9 @@ async function restartApp(){
 }
 setInterval(() => checkMaj(false), 10 * 60 * 1000);
 
+/* Postes en français (ESPN : G = guard, F = forward, C = center) */
+const POS_FR = {G:'Arr.', F:'Ail.', C:'Piv.', PG:'Meneur', SG:'Arrière', SF:'Ailier', PF:'Ailier fort', GF:'Arr./Ail.', FC:'Ail./Piv.', 'G-F':'Arr./Ail.', 'F-G':'Ail./Arr.', 'F-C':'Ail./Piv.', 'C-F':'Piv./Ail.'};
+const posFr = p => POS_FR[(p||'').toUpperCase()] || p || '';
 function toast(msg, ms){ const t=$('#toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', ms || 3500); }
 async function waitReady(first){
   for(;;){

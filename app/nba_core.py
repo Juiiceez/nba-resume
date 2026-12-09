@@ -7,6 +7,7 @@ import datetime as dt
 import json
 import math
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -72,6 +73,134 @@ def fr_night(d):
     return f"Nuit du {d.day} {MOIS[d.month - 1]} au {n.day} {MOIS[n.month - 1]}"
 
 
+# --------------------------------------------------------------------------- #
+# Textes courts d'ESPN traduits en français (dictionnaire : pas besoin d'internet)
+# --------------------------------------------------------------------------- #
+_PER = {"1st": "1er QT", "2nd": "2e QT", "3rd": "3e QT", "4th": "4e QT", "OT": "prol.", "1OT": "prol."}
+
+
+def _per_fr(p):
+    p = p.strip()
+    if p in _PER:
+        return _PER[p]
+    m = re.fullmatch(r"(\d)OT", p)
+    return f"{m.group(1)}e prol." if m else p
+
+
+FR_DONE = set()      # textes produits par le dictionnaire : déjà en français
+
+
+def _done(x):
+    FR_DONE.add(x)
+    return x
+
+
+def fr_status(s):
+    """'Final' -> 'Terminé', '4:12 - 3rd' -> 'Q3 4:12', 'End of 2nd' -> 'Fin du 2e QT'…"""
+    t = (s or "").strip()
+    if not t:
+        return t
+    exact = {"final": "Terminé", "halftime": "Mi-temps", "postponed": "Reporté", "canceled": "Annulé",
+             "cancelled": "Annulé", "delayed": "Retardé", "suspended": "Suspendu", "forfeit": "Forfait",
+             "scheduled": "Programmé", "in progress": "En cours", "tbd": "Horaire à venir"}
+    if t.lower() in exact:
+        return _done(exact[t.lower()])
+    m = re.fullmatch(r"Final/(\d*)OT", t, re.I)
+    if m:
+        return "Terminé (prol.)" if m.group(1) in ("", "1") else f"Terminé ({m.group(1)} prol.)"
+    m = re.fullmatch(r"(\d+:\d+|\d+(?:\.\d+)?)\s*-\s*(1st|2nd|3rd|4th|\d?OT)", t, re.I)
+    if m:
+        per = m.group(2).upper() if "OT" in m.group(2).upper() else m.group(2)
+        q = {"1st": "Q1", "2nd": "Q2", "3rd": "Q3", "4th": "Q4"}.get(per)
+        return f"{q or _per_fr(per).capitalize()} {m.group(1)}"
+    m = re.fullmatch(r"(End|Start|Beginning) of (?:the )?(1st|2nd|3rd|4th|\d?OT)(?: Quarter)?", t, re.I)
+    if m:
+        per = m.group(2).upper() if "OT" in m.group(2).upper() else m.group(2)
+        lab = _per_fr(per)
+        de = "de la" if "prol" in lab else "du"
+        return f"{'Fin' if m.group(1).lower() == 'end' else 'Début'} {de} {lab}"
+    return t
+
+
+INJ_WORDS = {  # détails de blessure (ESPN) -> français
+    "soreness": "douleur", "sore": "douleur", "sprain": "entorse", "strain": "élongation", "surgery": "opération",
+    "fracture": "fracture", "contusion": "contusion", "bruise": "contusion", "tendinitis": "tendinite",
+    "tendinopathy": "tendinopathie", "tendonitis": "tendinite", "inflammation": "inflammation", "spasms": "spasmes",
+    "tear": "déchirure", "torn": "déchirure", "rupture": "rupture", "dislocation": "luxation", "subluxation": "subluxation",
+    "bursitis": "bursite", "impingement": "conflit articulaire", "tightness": "raideur", "stiffness": "raideur",
+    "injury": "blessure", "illness": "maladie", "rest": "repos", "management": "gestion", "load management": "gestion de la charge",
+    "recovery": "récupération", "reconditioning": "remise en forme", "laceration": "coupure", "infection": "infection",
+    "fatigue": "fatigue", "cramps": "crampes", "cramping": "crampes", "bone bruise": "œdème osseux", "stress reaction": "réaction de stress osseux",
+    "torn acl": "rupture du ligament croisé", "acl": "ligament croisé antérieur", "mcl": "ligament latéral interne",
+    "meniscus": "ménisque", "ligament": "ligament", "tendon": "tendon", "personal": "raisons personnelles",
+    "not injury related": "hors blessure", "concussion protocol": "protocole commotion", "concussion": "commotion",
+    "flu": "grippe", "covid-19": "Covid-19", "health and safety protocols": "protocole sanitaire", "other": "autre",
+    "suspension": "suspension", "g league": "G League", "two-way": "contrat two-way", "undisclosed": "non communiqué",
+}
+_FEM = {"cheville", "hanche", "épaule", "main", "aine", "cuisse", "jambe", "poitrine", "tête", "mâchoire", "côtes", "lombaires"}
+
+
+def fr_injury(text):
+    """'Left Knee; Soreness' -> 'genou gauche (douleur)'. Mot inconnu : laissé tel quel."""
+    t = (text or "").strip()
+    if not t:
+        return t
+    low = t.lower()
+    if low in INJ_WORDS:
+        return INJ_WORDS[low]
+    if low in BODY_FR:
+        return BODY_FR[low]
+    parts = [x.strip() for x in re.split(r"[;,]| - ", t) if x.strip()]
+    out = []
+    for part in parts:
+        pl = part.lower()
+        side = ""
+        m = re.match(r"(left|right)\s+(.*)", pl)
+        if m:
+            side, pl = m.group(1), m.group(2)
+        word = BODY_FR.get(pl) or INJ_WORDS.get(pl)
+        extra = ""
+        if word is None:                 # « hamstring strain » : partie du corps + type de blessure
+            for body in sorted(BODY_FR, key=len, reverse=True):
+                rest = pl[len(body):].strip()
+                if pl.startswith(body + " ") and rest in INJ_WORDS:
+                    word, extra = BODY_FR[body], INJ_WORDS[rest]
+                    break
+        if word is None:
+            return t                     # phrase inconnue : la traduction automatique s'en charge
+        if side:
+            word += " " + ("gauche" if side == "left" else ("droite" if word in _FEM else "droit"))
+        out.append(word)
+        if extra:
+            out.append(extra)
+    return _done(out[0] + (f" ({', '.join(out[1:])})" if len(out) > 1 else ""))
+
+
+def fr_reason(reason):
+    """Raison pour laquelle un joueur n'a pas joué (ESPN, souvent en MAJUSCULES)."""
+    r = re.sub(r"^DNP\s*-\s*", "", (reason or "").strip(), flags=re.I)
+    if not r:
+        return ""
+    low = r.lower().replace("’", "'")
+    table = {"coach's decision": "Choix de l'entraîneur", "coaches decision": "Choix de l'entraîneur",
+             "not with team": "Pas avec l'équipe", "rest": "Repos", "inactive": "Inactif",
+             "personal reasons": "Raisons personnelles", "personal": "Raisons personnelles", "suspended": "Suspendu",
+             "suspension": "Suspendu", "illness": "Malade", "injured": "Blessé", "injury": "Blessé",
+             "not dressed": "Pas en tenue", "did not play": "N'a pas joué", "g league - on assignment": "Envoyé en G League",
+             "assigned to g league": "Envoyé en G League", "on assignment": "Envoyé en G League",
+             "two-way": "Contrat two-way", "health and safety protocols": "Protocole sanitaire", "concussion protocol": "Protocole commotion"}
+    if low in table:
+        return _done(table[low])
+    if low in ("illness - illness", "injury/illness - illness"):
+        return "Malade"
+    m = re.match(r"(injury|illness|injury/illness)\s*-\s*(.+)", low)
+    if m:
+        what = fr_injury(m.group(2))
+        if what != m.group(2):
+            return _done(f"Blessure : {what}" if m.group(1) != "illness" else f"Maladie : {what}")
+    return r[:1].upper() + r[1:].lower() if r.isupper() else r
+
+
 def to_int(x, default=0):
     """'28', 28, 28.0, '28.0', '+5' -> entier (ESPN donne parfois des nombres à virgule)."""
     try:
@@ -94,7 +223,7 @@ def split_ma(x):
 
 # Démarrage rapide : pendant ce mode, aucun accès réseau (tout vient du cache disque).
 OFFLINE = False
-VERSION = "2026.18"
+VERSION = "2026.19"
 
 
 class OfflineError(ConnectionError):
@@ -151,7 +280,7 @@ def parse_event(ev):
         "season_type": (ev.get("season") or {}).get("type"),
         "state": st.get("state", "pre"),
         "completed": bool(st.get("completed")),
-        "detail": st.get("shortDetail") or st.get("detail") or "",
+        "detail": fr_status(st.get("shortDetail") or st.get("detail") or ""),
         "period": full.get("period") or 0,
         "clock": full.get("displayClock") or "",
         "home": sides.get("home", {"abbr": "?", "name": "?", "short": "?", "score": None}),
@@ -209,7 +338,7 @@ def parse_summary(js):
                     "team": abbr,
                     "starter": bool(a.get("starter")),
                     "played": played,
-                    "reason": (a.get("reason") or "").title() if not played else "",
+                    "reason": fr_reason(a.get("reason") or "") if not played else "",
                     "min": to_int(row.get("MIN")), "pts": to_int(row.get("PTS")),
                     "reb": to_int(row.get("REB")), "ast": to_int(row.get("AST")),
                     "stl": to_int(row.get("STL")), "blk": to_int(row.get("BLK")),
@@ -710,6 +839,8 @@ BODY_FR = {
     "abdomen": "abdomen", "oblique": "oblique", "ribs": "côtes", "rib": "côtes", "face": "visage", "eye": "œil",
     "lower leg": "jambe", "shin": "tibia", "heel": "talon", "chest": "poitrine", "head": "tête", "nose": "nez",
     "jaw": "mâchoire", "pelvis": "bassin", "lumbar": "lombaires", "leg": "jambe", "arm": "bras",
+    "lower back": "bas du dos", "upper back": "haut du dos", "low back": "bas du dos", "forearm": "avant-bras",
+    "patella": "rotule", "kneecap": "rotule", "glute": "fessier", "adductor": "adducteur", "collarbone": "clavicule",
     "plantar fascia": "aponévrose plantaire", "not injury related": "hors blessure", "suspension": "suspension",
 }
 
@@ -744,7 +875,7 @@ def parse_injuries(js):
                 "id": _athlete_id(ath), "name": ath.get("displayName", "?"),
                 "pos": (ath.get("position") or {}).get("abbreviation", ""),
                 "code": code, "label": label, "removed": removed,
-                "body": BODY_FR.get(body.lower(), body.lower()), "detail": det.get("detail") or "",
+                "body": BODY_FR.get(body.lower(), body.lower()), "detail": fr_injury(det.get("detail") or ""),
                 "ret": det.get("returnDate") or "", "comment": inj.get("shortComment") or "",
                 "date": inj.get("date") or ""})
     order = list(INJ_STATUS)
