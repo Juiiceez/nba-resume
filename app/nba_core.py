@@ -223,7 +223,7 @@ def split_ma(x):
 
 # Démarrage rapide : pendant ce mode, aucun accès réseau (tout vient du cache disque).
 OFFLINE = False
-VERSION = "2026.19"
+VERSION = "2026.20"
 
 
 class OfflineError(ConnectionError):
@@ -274,8 +274,12 @@ def parse_event(ev):
             "lines": [to_int(l.get("displayValue", l.get("value"))) for l in (c.get("linescores") or [])],
         }
     full = comp.get("status") or ev.get("status") or {}
+    label = " · ".join(n.get("headline", "") for n in (comp.get("notes") or []) if n.get("headline"))
     return {
         "id": str(ev["id"]),
+        "label": label,
+        # la finale de la NBA Cup ne compte pas dans le bilan ni dans les stats de la saison
+        "cup_final": is_cup_final(label),
         "date": ev.get("date"),
         "season_type": (ev.get("season") or {}).get("type"),
         "state": st.get("state", "pre"),
@@ -286,6 +290,13 @@ def parse_event(ev):
         "home": sides.get("home", {"abbr": "?", "name": "?", "short": "?", "score": None}),
         "away": sides.get("away", {"abbr": "?", "name": "?", "short": "?", "score": None}),
     }
+
+
+def is_cup_final(label):
+    t = (label or "").lower()
+    if "cup" not in t or re.search(r"semi|quarter|demi|quart", t):
+        return False
+    return bool(re.search(r"championship|\bfinals?\b|finale", t))
 
 
 def parse_summary(js):
@@ -387,7 +398,7 @@ class Store:
         cached = self._load(path)
         if cached is not None:
             # (une ancienne version enregistrait des quarts-temps à 0 : on retélécharge ces nuits-là)
-            all_final = all(g["completed"] for g in cached) and all("lines" in g["home"] for g in cached) \
+            all_final = all(g["completed"] for g in cached) and all("lines" in g["home"] and "cup_final" in g for g in cached) \
                 and not any(g["completed"] and (g["home"]["score"] or 0) > 0 and not any(g["home"]["lines"] or [0]) for g in cached)
             if d < today - dt.timedelta(days=1) and (all_final or not cached):
                 return cached
@@ -507,7 +518,7 @@ class Season:
         out = []
         for d in sorted(self.days):
             for g in self.days[d]:
-                if g["completed"] and g["home"]["score"] is not None:
+                if g["completed"] and g["home"]["score"] is not None and not g.get("cup_final"):
                     out.append((d, g))
         return out
 

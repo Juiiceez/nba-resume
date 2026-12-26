@@ -308,7 +308,7 @@ def remaining_schedule(season):
             seen.add(ev["id"])
             seen.add(key)
             g = known.get(ev["id"], ev)
-            if g["completed"]:
+            if g["completed"] or g.get("cup_final"):
                 continue
             rest.append((g["home"]["abbr"], g["away"]["abbr"]))
     return rest, errors

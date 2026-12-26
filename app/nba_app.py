@@ -268,7 +268,9 @@ def build_payload(season, model, players):
                     "clock": g.get("clock", ""),
                     "home": {"abbr": h, "score": g["home"]["score"], "lines": g["home"].get("lines", [])},
                     "away": {"abbr": a, "score": g["away"]["score"], "lines": g["away"].get("lines", [])}}
-            if g["completed"] and g["home"]["score"] is not None:
+            if g.get("cup_final"):
+                item["cup"] = "Finale NBA Cup · ne compte pas au classement"
+            if g["completed"] and g["home"]["score"] is not None and not g.get("cup_final"):
                 hw = g["home"]["score"] > g["away"]["score"]
                 for t, won in ((h, hw), (a, not hw)):
                     r = wl.setdefault(t, [0, 0])

@@ -1,12 +1,12 @@
 {
- "version": "2026.19",
+ "version": "2026.20",
  "min_launcher": 1,
- "notes": "Tout en français : statuts, absences, blessures, postes, articles et vidéos traduits",
+ "notes": "La finale de la NBA Cup ne compte plus dans le classement",
  "files": {
-  "nba_core.py": "0fc7045d2c7ccbd827014374e041d4ac021121b4a5c7b9596bd2ec77ee126833",
-  "nba_extras.py": "cad0ebafc06f291c83d12782f1b6706fc8608d57762877604cb231f9ba18e681",
-  "nba_app.py": "f518e8f18002a736f622d9f99cc357691531ba7e999e62c8176bcfb58b89b30f",
-  "web/index.html": "af21d55373600dc683e4b359c27bdd3aa8fc20021d19d8d0a7dde209227fe8c9",
+  "nba_core.py": "61b688023e9c3e6e8e1bbedb75b310269a8901d49c418db80ffc61fe2fe8242a",
+  "nba_extras.py": "84b0251d7795033e67345b90451565ae0242bc904c0cef7eff2cd1be21c601a8",
+  "nba_app.py": "1d5ad32b316a49203dd5ee0f65641d9fd8565fb6b2b7b3e99d63349915f027c3",
+  "web/index.html": "12bd87ac1f732e7bf243106014172f03261a443880113395911043e37b3f0b41",
   "nba.ico": "1247681f415330658280efaa99e06f2ed0bea2d8797c2b4272cacafe252c0753"
  }
 }

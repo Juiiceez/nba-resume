@@ -724,6 +724,7 @@ function gameCard(g){
   const pre = g.state === 'pre';
   const hw = !pre && g.home.score > g.away.score, aw = !pre && g.away.score > g.home.score;
   const status = g.completed ? '<span class="pill">Terminé</span>' : g.state==='in' ? `<span class="pill live">${esc(g.detail)}</span>` : `<span class="pill acc">${g.time || esc(g.detail)}</span>`;
+  const cupPill = g.cup ? ` <span class="pill" title="${esc(g.cup)}">🏆 Finale NBA Cup</span>` : '';
   const row = (side, won, lost) => {
     const t = g[side], tm = T(t.abbr);
     return `<div class="trow ${won?'won':''} ${lost&&g.completed?'lost':''}">${logo(t.abbr)}
@@ -742,7 +743,7 @@ function gameCard(g){
   }
   return `<div class="card game ${isFavG(g)?'favgame':''}" onclick="${pre?`openPred('${g.id}')`:`openGame('${g.id}')`}">
     <div class="stripe" style="background:linear-gradient(${T(g.away.abbr).color},${T(g.home.abbr).color})"></div>
-    <div class="top">${status}<span class="dim">${g.nvid?`<span title="vidéos" onclick="event.stopPropagation();openGame('${g.id}',false,'vid')" style="cursor:pointer;margin-right:8px">🎬 ${g.nvid}</span>`:''}${pre?'':g.time}${isFavG(g)?'<span class="favstar">★</span>':''}</span></div>
+    <div class="top"><span>${status}${cupPill}</span><span class="dim">${g.nvid?`<span title="vidéos" onclick="event.stopPropagation();openGame('${g.id}',false,'vid')" style="cursor:pointer;margin-right:8px">🎬 ${g.nvid}</span>`:''}${pre?'':g.time}${isFavG(g)?'<span class="favstar">★</span>':''}</span></div>
     ${row('away', aw, hw)}${row('home', hw, aw)}${foot}</div>`;
 }
 
